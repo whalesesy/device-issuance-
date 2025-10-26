@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Sign Up - ICT Ticketing System</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+  <div class="container">
+    <div class="login-wrap">
+      <div class="login-card">
+        <h2>Create Account</h2>
+        <p class="muted">Sign up for a new account.</p>
+
+        <!-- Signup Form -->
+        <div id="signup-form">
+          <label>First Name</label>
+          <input id="signup-firstname" type="text" placeholder="Enter your first name" />
+
+          <label>Last Name</label>
+          <input id="signup-lastname" type="text" placeholder="Enter your last name" />
+
+          <label>Email</label>
+          <input id="signup-email" type="email" placeholder="Enter your email" />
+
+          <label>Username</label>
+          <input id="signup-username" type="text" placeholder="Choose a username" />
+
+          <label>Password</label>
+          <input id="signup-password" type="password" placeholder="Create a password" />
+          <div id="password-strength"></div>
+
+          <label>Confirm Password</label>
+          <input id="signup-password-confirm" type="password" placeholder="Confirm your password" />
+
+          <label>Department</label>
+          <input id="signup-department" type="text" placeholder="Enter your department" />
+
+          <label>Phone Number</label>
+          <input id="signup-phone" type="text" placeholder="Enter your phone number" />
+
+          <label>Role</label>
+          <select id="signup-role" title="Select your role" aria-label="Role selection">
+            <option value="user">User</option>
+            <option value="approver">Approver</option>
+            <option value="admin">Admin</option>
+          </select>
+
+          <div class="login-actions">
+            <button class="btn btn-primary" id="btn-signup">Sign up</button>
+          </div>
+        </div>
+
+        <div class="login-actions">
+          <p class="muted">Already have an account? <a href="login.html" id="btn-show-login">Sign in</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/auth-signup.js"></script>
+</body>
+</html>
