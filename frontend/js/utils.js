@@ -1,7 +1,5 @@
 // Utility functions and constants
-const API_BASE_URL = process.env.NODE_ENV === 'production'
-    ? 'https://your-backend-url.herokuapp.com/api'  // Replace with your actual backend URL
-    : 'http://localhost:8000/api';
+const API_BASE_URL = 'http://localhost:8000/api'; // Default to localhost for development
 
 // Storage utilities
 function load(key, fallback) { 
@@ -39,12 +37,15 @@ async function apiCall(endpoint, options = {}) {
 
     try {
         const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
-        
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        
+
         const data = await response.json();
+
+        if (!response.ok) {
+            // Throw specific error message from backend
+            const errorMessage = data.detail || data.message || data.non_field_errors || Object.values(data).flat().join(', ') || `HTTP error! status: ${response.status}`;
+            throw new Error(errorMessage);
+        }
+
         return data;
     } catch (error) {
         console.error('API call failed:', error);
@@ -101,6 +102,9 @@ function formatDate(dateString) {
 const savedTheme = load('theme', 'light');
 document.documentElement.setAttribute('data-theme', savedTheme);
 
+// Make apiCall globally available for other scripts
+window.apiCall = apiCall;
+
 // Export for use in other files
 window.utils = {
     API_BASE_URL,
@@ -114,33 +118,3 @@ window.utils = {
     toggleTheme,
     formatDate
 };
-const nodemailer = require('nodemailer');
-
-const transporter = nodemailer.createTransport({
-    host: process.env.SMTP_HOST,
-    port: process.env.SMTP_PORT,
-    secure: false, // true for 465, false for other ports
-    auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
-    },
-});
-
-const sendEmail = async ({ to, subject, html }) => {
-    try {
-        const info = await transporter.sendMail({
-            from: `"ICT Ticketing System" <${process.env.SMTP_FROM}>`,
-            to,
-            subject,
-            html,
-        });
-
-        console.log('Email sent:', info.messageId);
-        return true;
-    } catch (error) {
-        console.error('Email sending error:', error);
-        return false;
-    }
-};
-
-module.exports = { sendEmail };

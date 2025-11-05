@@ -26,6 +26,9 @@ class UserReportView(generics.ListAPIView):
         # Get date range from query params
         start_date = request.query_params.get('start_date')
         end_date = request.query_params.get('end_date')
+        department_filter = request.query_params.get('department')
+        role_filter = request.query_params.get('role')
+        search = request.query_params.get('search')
 
         users = User.objects.all()
 
@@ -33,6 +36,17 @@ class UserReportView(generics.ListAPIView):
             users = users.filter(created_at__gte=start_date)
         if end_date:
             users = users.filter(created_at__lte=end_date)
+        if department_filter:
+            users = users.filter(department__icontains=department_filter)
+        if role_filter:
+            users = users.filter(role=role_filter)
+        if search:
+            users = users.filter(
+                Q(username__icontains=search) |
+                Q(first_name__icontains=search) |
+                Q(last_name__icontains=search) |
+                Q(email__icontains=search)
+            )
 
         user_data = []
         for user in users:
@@ -66,6 +80,10 @@ class RequestReportView(generics.ListAPIView):
         start_date = request.query_params.get('start_date')
         end_date = request.query_params.get('end_date')
         status_filter = request.query_params.get('status')
+        requester_filter = request.query_params.get('requester')
+        approver_filter = request.query_params.get('approver')
+        device_type_filter = request.query_params.get('device_type')
+        search = request.query_params.get('search')
 
         requests = Request.objects.select_related('requester', 'approver')
 
@@ -75,6 +93,21 @@ class RequestReportView(generics.ListAPIView):
             requests = requests.filter(created_at__lte=end_date)
         if status_filter:
             requests = requests.filter(status=status_filter)
+        if requester_filter:
+            requests = requests.filter(requester__username__icontains=requester_filter)
+        if approver_filter:
+            requests = requests.filter(approver__username__icontains=approver_filter)
+        if device_type_filter:
+            requests = requests.filter(device_type=device_type_filter)
+        if search:
+            requests = requests.filter(
+                Q(request_id__icontains=search) |
+                Q(purpose__icontains=search) |
+                Q(requester__first_name__icontains=search) |
+                Q(requester__last_name__icontains=search) |
+                Q(approver__first_name__icontains=search) |
+                Q(approver__last_name__icontains=search)
+            )
 
         request_data = []
         for req in requests:
@@ -106,6 +139,11 @@ class InventoryReportView(generics.ListAPIView):
     def get(self, request, *args, **kwargs):
         status_filter = request.query_params.get('status')
         device_type_filter = request.query_params.get('device_type')
+        purchase_date_start = request.query_params.get('purchase_date_start')
+        purchase_date_end = request.query_params.get('purchase_date_end')
+        min_price = request.query_params.get('min_price')
+        max_price = request.query_params.get('max_price')
+        search = request.query_params.get('search')
 
         devices = Device.objects.select_related('current_holder')
 
@@ -113,6 +151,21 @@ class InventoryReportView(generics.ListAPIView):
             devices = devices.filter(status=status_filter)
         if device_type_filter:
             devices = devices.filter(device_type=device_type_filter)
+        if purchase_date_start:
+            devices = devices.filter(purchase_date__gte=purchase_date_start)
+        if purchase_date_end:
+            devices = devices.filter(purchase_date__lte=purchase_date_end)
+        if min_price:
+            devices = devices.filter(purchase_price__gte=min_price)
+        if max_price:
+            devices = devices.filter(purchase_price__lte=max_price)
+        if search:
+            devices = devices.filter(
+                Q(device_id__icontains=search) |
+                Q(model__icontains=search) |
+                Q(current_holder__first_name__icontains=search) |
+                Q(current_holder__last_name__icontains=search)
+            )
 
         device_data = []
         for device in devices:
@@ -142,6 +195,11 @@ class StockTransactionReportView(generics.ListAPIView):
         start_date = request.query_params.get('start_date')
         end_date = request.query_params.get('end_date')
         transaction_type = request.query_params.get('transaction_type')
+        device_type_filter = request.query_params.get('device_type')
+        supplier_filter = request.query_params.get('supplier')
+        min_quantity = request.query_params.get('min_quantity')
+        max_quantity = request.query_params.get('max_quantity')
+        search = request.query_params.get('search')
 
         transactions = StockTransaction.objects.select_related('processed_by')
 
@@ -151,6 +209,22 @@ class StockTransactionReportView(generics.ListAPIView):
             transactions = transactions.filter(created_at__lte=end_date)
         if transaction_type:
             transactions = transactions.filter(transaction_type=transaction_type)
+        if device_type_filter:
+            transactions = transactions.filter(device_type=device_type_filter)
+        if supplier_filter:
+            transactions = transactions.filter(supplier__icontains=supplier_filter)
+        if min_quantity:
+            transactions = transactions.filter(quantity__gte=min_quantity)
+        if max_quantity:
+            transactions = transactions.filter(quantity__lte=max_quantity)
+        if search:
+            transactions = transactions.filter(
+                Q(transaction_id__icontains=search) |
+                Q(model__icontains=search) |
+                Q(reason__icontains=search) |
+                Q(processed_by__first_name__icontains=search) |
+                Q(processed_by__last_name__icontains=search)
+            )
 
         transaction_data = []
         for trans in transactions:
@@ -180,6 +254,9 @@ class NotificationReportView(generics.ListAPIView):
         start_date = request.query_params.get('start_date')
         end_date = request.query_params.get('end_date')
         is_read = request.query_params.get('is_read')
+        notification_type_filter = request.query_params.get('notification_type')
+        priority_filter = request.query_params.get('priority')
+        search = request.query_params.get('search')
 
         notifications = Notification.objects.select_related('recipient')
 
@@ -189,6 +266,16 @@ class NotificationReportView(generics.ListAPIView):
             notifications = notifications.filter(created_at__lte=end_date)
         if is_read is not None:
             notifications = notifications.filter(is_read=is_read.lower() == 'true')
+        if notification_type_filter:
+            notifications = notifications.filter(notification_type=notification_type_filter)
+        if priority_filter:
+            notifications = notifications.filter(priority=priority_filter)
+        if search:
+            notifications = notifications.filter(
+                Q(message__icontains=search) |
+                Q(recipient__first_name__icontains=search) |
+                Q(recipient__last_name__icontains=search)
+            )
 
         notification_data = []
         for notif in notifications:

@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>ICT Ticketing System</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1>ICT Ticketing System</h1>
+    <div class="top-controls">
+      <div class="small muted" id="user-welcome">Not signed in</div>
+      <div class="notif">
+        <button class="btn btn-ghost" id="btn-notifications" title="Notifications">🔔</button>
+        <div id="notif-count" class="notif-count">0</div>
+        <div id="notif-dropdown" class="notif-dropdown"></div>
+      </div>
+      <button class="btn btn-ghost" id="toggle-theme" title="Toggle dark mode">🌗</button>
+      <button class="btn btn-primary" id="logout-btn">Logout</button>
+    </div>
+  </header>
+
+  <div class="container" id="app">
+    <!-- MAIN INTERFACE (protected by authentication) -->
+    <div id="main-ui">
+      <div class="grid">
+        <!-- sidebar -->
+        <aside class="sidebar">
+          <div class="user-profile">
+            <div id="avatar" class="avatar">JD</div>
+            <div class="user-info">
+              <div id="sidebar-name" class="user-name">John Doe</div>
+              <div id="sidebar-role" class="user-role">Requester</div>
+            </div>
+          </div>
+
+          <div class="search-container">
+            <input id="global-search" type="text" placeholder="Search across pages..." class="search-input"/>
+          </div>
+
+          <nav class="sidebar-nav">
+            <div id="nav-dashboard" class="nav-item active">📊 Dashboard</div>
+            <div id="nav-request" class="nav-item">📝 New Request</div>
+            <div id="nav-my-requests" class="nav-item">📁 My Requests</div>
+            <div id="nav-approvals" class="nav-item">✅ Approvals</div>
+            
+            <!-- Inventory dropdown -->
+            <div class="dropdown" id="nav-inventory-dropdown">
+              <div class="nav-item">📦 Inventory</div>
+              <div class="dropdown-content">
+                <a href="#" data-page="inventory">View Inventory</a>
+                <a href="#" data-page="stockin">Stock In</a>
+                <a href="#" data-page="stockout">Stock Out</a>
+              </div>
+            </div>
+            
+            <div id="nav-reports" class="nav-item">📄 Reports</div>
+            <div id="nav-feedback" class="nav-item">✉️ Feedback</div>
+          </nav>
+
+          <div class="theme-section">
+            <div class="muted">Theme</div>
+            <button id="toggle-theme-sidebar" class="btn btn-small">Toggle theme</button>
+          </div>
+        </aside>
+
+        <!-- main content -->
+        <main class="main">
+          <!-- Dashboard -->
+          <section id="page-dashboard" class="card page-active">
+            <div class="page-header">
+              <div class="page-title">
+                <h3>Overview</h3>
+                <div class="muted">Quick stats & charts</div>
+              </div>
+              <div class="page-badges">
+                <div class="badge" id="total-requests-badge">0 requests</div>
+                <div class="badge" id="total-devices-badge">0 devices</div>
+              </div>
+            </div>
+
+            <div class="stats-grid">
+              <div class="stat">
+                <h3 id="stat-pending">0</h3>
+                <p>Pending requests</p>
+              </div>
+              <div class="stat">
+                <h3 id="stat-approved">0</h3>
+                <p>Approved</p>
+              </div>
+              <div class="stat">
+                <h3 id="stat-issued">0</h3>
+                <p>Issued</p>
+              </div>
+              <div class="stat">
+                <h3 id="stat-available">0</h3>
+                <p>Available devices</p>
+              </div>
+            </div>
+
+            <div class="charts-container">
+              <div class="chart-card">
+                <h4>Requests by status</h4>
+                <canvas id="chart-status" width="400" height="260"></canvas>
+              </div>
+
+              <div class="chart-card">
+                <h4>Requests over time</h4>
+                <canvas id="chart-time" width="400" height="260"></canvas>
+              </div>
+            </div>
+          </section>
+
+          <!-- New Request -->
+          <section id="page-request" class="card">
+            <h3>Create a new device request</h3>
+            <p class="muted">Request devices — users can view only their own requests.</p>
+            <div class="form-container">
+              <label for="req-device-type">Device Type</label>
+              <select id="req-device-type">
+                <option value="">Select device</option>
+              </select>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Quantity</label>
+                  <input id="req-quantity" type="number" min="1" max="10" value="1" placeholder="Enter quantity" title="Enter quantity between 1-10" />
+                </div>
+                <div class="form-group">
+                  <label for="req-duration">Duration</label>
+                  <select id="req-duration">
+                    <option>1 day</option>
+                    <option>1 week</option>
+                    <option>2 weeks</option>
+                    <option>1 month</option>
+                    <option>3 months</option>
+                    <option>Permanent</option>
+                  </select>
+                </div>
+              </div>
+
+              <label>Purpose</label>
+              <textarea id="req-purpose" rows="3" placeholder="Describe purpose..."></textarea>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" id="btn-submit-request">Submit request</button>
+                <button class="btn btn-secondary" id="btn-reset-request">Reset</button>
+                <div class="form-group-inline">
+                  <label>Needed by (date/time)</label>
+                  <input id="req-needed-by" type="datetime-local" title="Select when you need the device" placeholder="Select date and time" />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- My Requests -->
+          <section id="page-myrequests" class="card">
+            <div class="page-header">
+              <div class="page-title">
+                <h3>My Requests</h3>
+                <div class="muted">Requests submitted by you.</div>
+              </div>
+              <div class="search-container-inline">
+                <input id="search-myrequests" placeholder="Search my requests..." />
+              </div>
+            </div>
+            <table id="table-myrequests">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Device</th>
+                  <th>Qty</th>
+                  <th>Purpose</th>
+                  <th>Needed</th>
+                  <th>Submitted</th>
+                  <th>Status</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </section>
+
+          <!-- Approvals (approver/admin) -->
+          <section id="page-approvals" class="card">
+            <div class="page-header">
+              <div class="page-title">
+                <h3>Pending Approvals</h3>
+                <div class="muted">Approve or reject requests. Provide a reason when rejecting.</div>
+              </div>
+              <div class="search-container-inline">
+                <input id="search-approvals" placeholder="Search approvals..." />
+              </div>
+            </div>
+            <table id="table-approvals">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Requester</th>
+                  <th>Device</th>
+                  <th>Qty</th>
+                  <th>Purpose</th>
+                  <th>Needed</th>
+                  <th>Submitted</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </section>
+
+          <!-- Inventory (admin only) -->
+          <section id="page-inventory" class="card">
+            <div class="page-header">
+              <div class="page-title">
+                <h3>Inventory</h3>
+                <div class="muted">View and manage devices (admin only).</div>
+              </div>
+              <div class="page-actions">
+                <button class="btn btn-primary" id="btn-add-device">+ Add device</button>
+                <button class="btn btn-secondary" id="btn-export-csv">Export CSV</button>
+              </div>
+            </div>
+
+            <div class="search-container-right">
+              <input id="search-inventory" placeholder="Search inventory..." />
+            </div>
+
+            <table id="table-inventory">
+              <thead>
+                <tr>
+                  <th>Device ID</th>
+                  <th>Type</th>
+                  <th>Model</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </section>
+
+          <!-- Stock In (admin only) -->
+          <section id="page-stockin" class="card">
+            <div class="page-header">
+              <div class="page-title">
+                <h3>Stock In</h3>
+                <div class="muted">Add new stock to inventory (admin only).</div>
+              </div>
+            </div>
+
+            <div class="form-container">
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Device Type</label>
+                  <select id="stockin-device-type" title="Select type of device to add to inventory">
+                    <option value="">Select device type</option>
+                    <option value="Laptop">Laptop</option>
+                    <option value="Phone">Phone</option>
+                    <option value="Projector">Projector</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Model</label>
+                  <input id="stockin-model" type="text" placeholder="e.g. Dell Latitude" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Quantity</label>
+                  <input id="stockin-quantity" type="number" min="1" value="1" title="Enter quantity of items to stock in" placeholder="Enter quantity" />
+                </div>
+                <div class="form-group">
+                  <label>Supplier</label>
+                  <input id="stockin-supplier" type="text" placeholder="Supplier name" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Notes</label>
+                <textarea id="stockin-notes" rows="3" placeholder="Additional notes..."></textarea>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" id="btn-stock-in">Process Stock In</button>
+                <button class="btn btn-secondary" id="btn-clear-stockin">Clear</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Stock Out (admin only) -->
+          <section id="page-stockout" class="card">
+            <div class="page-header">
+              <div class="page-title">
+                <h3>Stock Out</h3>
+                <div class="muted">Remove stock from inventory (admin only).</div>
+              </div>
+            </div>
+
+            <div class="form-container">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="stockout-device-type">Device Type</label>
+                  <select id="stockout-device-type" title="Select device type" aria-label="Device Type">
+                    <option value="">Select device type</option>
+                    <option value="Laptop">Laptop</option>
+                    <option value="Phone">Phone</option>
+                    <option value="Projector">Projector</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Model</label>
+                  <input id="stockout-model" type="text" placeholder="e.g. Dell Latitude" />
+                </div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label>Quantity</label>
+                  <input id="stockout-quantity" type="number" min="1" value="1" title="Enter quantity to remove from inventory" placeholder="Enter quantity" />
+                </div>
+                <div class="form-group">
+                  <label>Reason</label>
+                  <select id="stockout-reason" title="Select reason for stock out">
+                    <option value="Issued">Issued to employee</option>
+                    <option value="Damaged">Damaged/Defective</option>
+                    <option value="Lost">Lost</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Notes</label>
+                <textarea id="stockout-notes" rows="3" placeholder="Additional notes..."></textarea>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" id="btn-stock-out">Process Stock Out</button>
+                <button class="btn btn-secondary" id="btn-clear-stockout">Clear</button>
+              </div>
+            </div>
+          </section>
+
+          <!-- Reports (admin) -->
+          <section id="page-reports" class="card">
+            <h3>Reports</h3>
+            <p class="muted">Export system summary for audits.</p>
+            <div class="report-actions">
+              <button class="btn btn-primary" id="btn-export-full">Download Full Report (CSV)</button>
+              <button class="btn btn-secondary" id="btn-export-pdf">Download Dashboard (PDF)</button>
+            </div>
+          </section>
+
+          <!-- Feedback -->
+          <section id="page-feedback" class="card">
+            <h3>Feedback</h3>
+            <p class="muted">Send feedback about the system.</p>
+            <div class="form-container">
+              <label for="fb-subject">Subject</label>
+              <input id="fb-subject" title="Feedback subject" placeholder="Brief subject" aria-label="Feedback subject" />
+              <label for="fb-message">Message</label>
+              <textarea id="fb-message" rows="4" title="Feedback message" placeholder="Write your message here..." aria-label="Feedback message"></textarea>
+              <div class="form-actions">
+                <button class="btn btn-primary" id="btn-submit-feedback">Send</button>
+              </div>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modals -->
+  <div id="modal-add-device" class="modal">
+    <div class="modal-content">
+      <h3>Add Device</h3>
+      <label>Type</label>
+      <input id="md-type" type="text" placeholder="Laptop / Phone / Projector" />
+      <label>Model</label>
+      <input id="md-model" type="text" placeholder="e.g. Dell Latitude" />
+      <label for="md-status">Status</label>
+      <select id="md-status" title="Select device status" aria-label="Device status">
+        <option>Available</option>
+        <option>Issued</option>
+        <option>Maintenance</option>
+      </select>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="btn-cancel-add-device">Cancel</button>
+        <button class="btn btn-primary" id="btn-confirm-add-device">Add</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reject modal -->
+  <div id="modal-reject" class="modal">
+    <div class="modal-content">
+      <h3>Reject Request</h3>
+      <div class="muted">Provide a reason for rejection (this will be saved with the request).</div>
+      <label for="reject-reason">Reason / Comment</label>
+      <textarea id="reject-reason" rows="4" title="Reason for rejecting the request" placeholder="Enter reason for rejection..."></textarea>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="btn-cancel-reject">Cancel</button>
+        <button class="btn btn-primary" id="btn-confirm-reject">Reject</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/auth-protected.js"></script>
+  <script src="js/request.js"></script>
+  <script src="js/inventory.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/reports.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

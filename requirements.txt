@@ -4,3 +4,9 @@ django-cors-headers==4.3.1
 djangorestframework-simplejwt==5.3.0 
 python-decouple==3.8 
 django-filter==23.3 
+
+# Production/runtime packages
+gunicorn
+whitenoise
+dj-database-url
+psycopg2-binary

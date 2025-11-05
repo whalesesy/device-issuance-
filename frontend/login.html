@@ -37,13 +37,28 @@
         </div>
 
         <!-- Forgot Password Form -->
-        <div id="forgot-password-form" class="hidden">
+        <div id="forgot-password-form">
           <label>Email</label>
           <input id="forgot-email" type="email" placeholder="Enter your email address" />
 
           <div class="login-actions">
             <button class="btn btn-primary" id="btn-reset-password">Send Reset Link</button>
             <button class="btn btn-link" id="btn-back-to-login">Back to Login</button>
+          </div>
+        </div>
+
+        <!-- Email Verification Form (for login) -->
+        <div id="login-verification-form">
+          <h3>Email Verification Required</h3>
+          <p class="muted">Your account requires email verification. Please enter the verification code sent to your email.</p>
+
+          <label>Verification Code</label>
+          <input id="login-verification-code" type="text" placeholder="Enter 6-digit code" maxlength="6" />
+
+          <div class="login-actions">
+            <button class="btn btn-primary" id="btn-login-verify">Verify & Login</button>
+            <button class="btn btn-secondary" id="btn-login-resend-code">Resend Code</button>
+            <button class="btn btn-link" id="btn-login-back-to-login">Back to Login</button>
           </div>
         </div>
 

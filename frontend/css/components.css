@@ -117,6 +117,18 @@
   color: #666;
 }
 
+/* Hidden forms */
+#login-verification-form,
+#verification-form,
+#forgot-password-form {
+  display: none;
+}
+
+/* Hidden class for dynamic hiding */
+.hidden {
+  display: none !important;
+}
+
 /* Print styles */
 @media print {
   .no-print {

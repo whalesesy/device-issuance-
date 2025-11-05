@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "start": "http-server -p 8083",
+    "start": "http-server -p 8084",
     "build": "echo 'Static files ready for deployment'",
     "deploy": "npm run build"
   },

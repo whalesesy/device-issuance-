@@ -1,5 +1,8 @@
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+from django.utils import timezone
+import random
+import string
 
 class User(AbstractUser):
     ROLE_CHOICES = [
@@ -7,7 +10,7 @@ class User(AbstractUser):
         ('approver', 'Approver'),
         ('admin', 'Admin'),
     ]
-    
+
     user_id = models.CharField(max_length=20, unique=True, blank=True)
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='user')
     department = models.CharField(max_length=100, default='General')
@@ -16,6 +19,11 @@ class User(AbstractUser):
     last_login = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    # Email verification fields
+    email_verified = models.BooleanField(default=False)
+    verification_code = models.CharField(max_length=6, blank=True, null=True)
+    verification_expires = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'users'
@@ -32,6 +40,25 @@ class User(AbstractUser):
     def _generate_unique_id(self):
         import time
         return str(int(time.time() * 1000))[-8:]
+
+    def generate_verification_code(self):
+        """Generate a 6-digit verification code"""
+        self.verification_code = ''.join(random.choices(string.digits, k=6))
+        self.verification_expires = timezone.now() + timezone.timedelta(hours=24)
+        self.save()
+
+    def verify_email(self, code):
+        """Verify email with the provided code"""
+        if (self.verification_code == code and
+            self.verification_expires and
+            timezone.now() <= self.verification_expires):
+            self.email_verified = True
+            self.is_active = True
+            self.verification_code = None
+            self.verification_expires = None
+            self.save()
+            return True
+        return False
 
     @property
     def is_approver(self):

@@ -10,6 +10,9 @@ class SignupAuth {
 
     bindEvents() {
         document.getElementById('btn-signup').addEventListener('click', () => this.handleSignup());
+        document.getElementById('btn-verify').addEventListener('click', () => this.handleVerification());
+        document.getElementById('btn-resend-code').addEventListener('click', () => this.resendVerificationCode());
+        document.getElementById('btn-back-to-signup').addEventListener('click', () => this.showSignupForm());
 
         // Password strength checker
         document.getElementById('signup-password').addEventListener('input', (e) => this.checkPasswordStrength(e.target.value));
@@ -88,12 +91,75 @@ class SignupAuth {
             });
 
             if (response.success) {
-                alert('Registration successful! Please login with your credentials.');
-                // Redirect to login page
-                window.location.href = 'login.html';
+                // Store user data for verification
+                this.pendingUser = response.data;
+                this.pendingUserId = response.user_id;
+                alert('Registration successful! Please check your email for verification code.');
+                this.showVerificationForm();
             }
         } catch (error) {
-            alert('Registration failed. Please try again.');
+            alert(`Registration failed: ${error.message}`);
+        }
+    }
+
+    showVerificationForm() {
+        // Hide signup form and show verification form
+        document.getElementById('signup-form').classList.add('hidden');
+        document.getElementById('verification-form').classList.remove('hidden');
+    }
+
+    showSignupForm() {
+        document.getElementById('verification-form').classList.add('hidden');
+        document.getElementById('signup-form').classList.remove('hidden');
+    }
+
+    async handleVerification() {
+        const verificationCode = document.getElementById('verification-code').value.trim();
+
+        if (!verificationCode) {
+            alert('Please enter the verification code.');
+            return;
+        }
+
+        try {
+            const response = await apiCall('/users/verify-email/', {
+                method: 'POST',
+                body: {
+                    user_id: this.pendingUserId,
+                    verification_code: verificationCode
+                }
+            });
+
+            if (response.success) {
+                alert('Email verified successfully! You can now log in.');
+                window.location.href = 'login.html';
+            } else {
+                alert(response.message || 'Verification failed.');
+            }
+        } catch (error) {
+            alert('Verification failed. Please try again.');
+        }
+    }
+
+    async resendVerificationCode() {
+        if (!this.pendingUser) {
+            alert('No pending verification found.');
+            return;
+        }
+
+        try {
+            const response = await apiCall('/users/resend-verification/', {
+                method: 'POST',
+                body: { email: this.pendingUser.email }
+            });
+
+            if (response.success) {
+                alert('Verification code sent successfully.');
+            } else {
+                alert(response.message || 'Failed to resend code.');
+            }
+        } catch (error) {
+            alert('Failed to resend verification code.');
         }
     }
 }

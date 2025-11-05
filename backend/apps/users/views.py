@@ -236,19 +236,36 @@ class RegisterView(generics.CreateAPIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
 
-        # Send welcome email
+        # Generate verification code and send email
+        user.generate_verification_code()
         try:
-            subject = 'Welcome to ICT Ticketing System'
-            message = f"Welcome {user.get_full_name()}!\n\nYour account has been created successfully.\n\nUsername: {user.username}\nRole: {user.get_role_display()}\n\nYou can now login to the system."
+            subject = 'Email Verification - ICT Ticketing System'
+            message = f"""
+            Dear {user.first_name} {user.last_name},
+
+            Welcome to the ICT Ticketing System!
+
+            Your account has been created successfully. To complete your registration, please verify your email address using the following verification code:
+
+            Verification Code: {user.verification_code}
+
+            This code will expire in 24 hours.
+
+            If you did not create this account, please ignore this email.
+
+            Best regards,
+            ICT Support Team
+            """
             send_mail(subject, message, settings.EMAIL_HOST_USER, [user.email])
         except Exception as e:
             # Log the error but don't fail registration
-            print(f"Failed to send welcome email: {e}")
+            print(f"Failed to send verification email: {e}")
 
         return Response({
             'success': True,
-            'message': 'User registered successfully. Please check your email for confirmation.',
-            'data': UserSerializer(user).data
+            'message': 'User registered successfully. Please check your email for verification code.',
+            'data': UserSerializer(user).data,
+            'user_id': user.id
         }, status=status.HTTP_201_CREATED)
 
 class UserProfileView(generics.RetrieveUpdateAPIView):
@@ -336,6 +353,16 @@ def login_view(request):
     serializer = UserLoginSerializer(data=request.data)
     if serializer.is_valid():
         user = serializer.validated_data['user']
+
+        # Check if email is verified
+        if not user.email_verified:
+            return Response({
+                'success': False,
+                'message': 'Please verify your email address before logging in.',
+                'requires_verification': True,
+                'user_id': user.id
+            }, status=status.HTTP_403_FORBIDDEN)
+
         # Update last login
         user.last_login = timezone.now()
         user.save()
@@ -353,45 +380,85 @@ def login_view(request):
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
-def register_view(request):
-    serializer = UserRegistrationSerializer(data=request.data)
-    if serializer.is_valid():
-        user = serializer.save()
+def verify_email_view(request):
+    user_id = request.data.get('user_id')
+    verification_code = request.data.get('verification_code')
 
-        # Send welcome email
-        try:
-            subject = 'Welcome to ICT Ticketing System'
-            message = f"""
-            Dear {user.first_name} {user.last_name},
+    if not user_id or not verification_code:
+        return Response({
+            'success': False,
+            'message': 'User ID and verification code are required'
+        }, status=status.HTTP_400_BAD_REQUEST)
 
-            Welcome to the ICT Ticketing System!
+    try:
+        user = User.objects.get(user_id=user_id)
+    except User.DoesNotExist:
+        return Response({
+            'success': False,
+            'message': 'User not found'
+        }, status=status.HTTP_404_NOT_FOUND)
 
-            Your account has been created successfully with the following details:
-            - Username: {user.username}
-            - Role: {user.get_role_display()}
-            - Email: {user.email}
+    if user.verify_email(verification_code):
+        return Response({
+            'success': True,
+            'message': 'Email verified successfully. You can now log in.',
+            'data': UserSerializer(user).data
+        })
+    else:
+        return Response({
+            'success': False,
+            'message': 'Invalid or expired verification code'
+        }, status=status.HTTP_400_BAD_REQUEST)
 
-            You can now log in to the system using your username and password.
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def resend_verification_view(request):
+    email = request.data.get('email')
 
-            Best regards,
-            ICT Support Team
-            """
-            send_mail(subject, message, settings.EMAIL_HOST_USER, [user.email])
-        except Exception as e:
-            # Log the error but don't fail registration
-            print(f"Failed to send welcome email: {e}")
-            # For debugging, you can also log to file or use logging
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.error(f"Email sending failed: {e}")
+    if not email:
+        return Response({
+            'success': False,
+            'message': 'Email is required'
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        user = User.objects.get(email=email)
+    except User.DoesNotExist:
+        return Response({
+            'success': False,
+            'message': 'User not found'
+        }, status=status.HTTP_404_NOT_FOUND)
+
+    if user.email_verified:
+        return Response({
+            'success': False,
+            'message': 'Email is already verified'
+        }, status=status.HTTP_400_BAD_REQUEST)
+
+    # Generate new verification code
+    user.generate_verification_code()
+
+    try:
+        subject = 'Email Verification - ICT Ticketing System'
+        message = f"""
+        Dear {user.first_name} {user.last_name},
+
+        Your new verification code is: {user.verification_code}
+
+        This code will expire in 24 hours.
+
+        Best regards,
+        ICT Support Team
+        """
+        send_mail(subject, message, settings.EMAIL_HOST_USER, [user.email])
 
         return Response({
             'success': True,
-            'message': 'Registration successful. Welcome email sent.',
-            'data': UserSerializer(user).data
-        }, status=status.HTTP_201_CREATED)
-    return Response({
-        'success': False,
-        'message': 'Registration failed',
-        'errors': serializer.errors
-    }, status=status.HTTP_400_BAD_REQUEST)
+            'message': 'Verification code sent successfully'
+        })
+    except Exception as e:
+        print(f"Failed to send verification email: {e}")
+        return Response({
+            'success': False,
+            'message': 'Failed to send verification email'
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

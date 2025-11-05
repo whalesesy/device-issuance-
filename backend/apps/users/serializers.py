@@ -34,6 +34,9 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data.pop('password_confirm')
         user = User.objects.create_user(**validated_data)
+        # Set user as inactive until email is verified
+        user.is_active = False
+        user.save()
         return user
 
 class UserLoginSerializer(serializers.Serializer):

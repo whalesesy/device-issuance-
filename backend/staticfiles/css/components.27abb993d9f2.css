@@ -1,0 +1,136 @@
+/* Status badges with colors */
+.status-badge {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 12px;
+  display: inline-block;
+}
+
+.status-pending {
+  background: #fff4e5;
+  color: #d97706;
+}
+
+.status-approved {
+  background: #e6fffa;
+  color: #059669;
+}
+
+.status-issued {
+  background: #e8f1ff;
+  color: #1e40af;
+}
+
+.status-rejected {
+  background: #fff1f2;
+  color: #9f1239;
+}
+
+/* Table row states */
+.table-row:hover {
+  background: rgba(78,115,223,0.02);
+}
+
+/* Loading states */
+.loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.loading::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border: 2px solid var(--accent-1);
+  border-top: 2px solid transparent;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Success/Error messages */
+.message {
+  padding: 12px;
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+  font-size: 14px;
+}
+
+.message-success {
+  background: #e6fffa;
+  color: #059669;
+  border: 1px solid #a7f3d0;
+}
+
+.message-error {
+  background: #fff1f2;
+  color: #9f1239;
+  border: 1px solid #fecdd3;
+}
+
+.message-warning {
+  background: #fff4e5;
+  color: #d97706;
+  border: 1px solid #fed7aa;
+}
+
+/* Empty states */
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--muted);
+}
+
+.empty-state-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+/* Form validation */
+.input-error {
+  border-color: var(--danger) !important;
+}
+
+.error-message {
+  color: var(--danger);
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+/* Password strength indicator */
+.password-strength {
+  margin-top: 5px;
+  font-size: 0.9em;
+}
+
+.password-strength small {
+  color: #666;
+}
+
+/* Hidden forms */
+#login-verification-form,
+#verification-form {
+  display: none;
+}
+
+/* Print styles */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  .card {
+    box-shadow: none;
+    border: 1px solid #ddd;
+  }
+}
